@@ -1,0 +1,148 @@
+<div align="center">
+  <img src="docs/assets/icon.png" width="112" height="112" alt="Flow TV Launcher icon" style="border-radius: 26px;" />
+
+  # Flow TV Launcher
+
+  **A lightweight, ad-free Apple TV (tvOS Liquid Glass) home screen launcher for Android TV 9+ projectors & boxes — with live Google Flow TV video streams, real-time Home Assistant room telemetry, and an on-device Smart Pulse shelf.**
+
+  [![Release](https://img.shields.io/github/v/release/LipNip/flow-tv-launcher?style=flat-square&color=38bdf8)](https://github.com/LipNip/flow-tv-launcher/releases/latest)
+  [![Android](https://img.shields.io/badge/Android_TV-9.0%2B_(API_28)-34d399?style=flat-square&logo=android&logoColor=white)](https://github.com/LipNip/flow-tv-launcher/releases/latest)
+  [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-8b5cf6?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
+  [![License](https://img.shields.io/github/license/LipNip/flow-tv-launcher?style=flat-square)](LICENSE)
+
+  [**Download APK**](https://github.com/LipNip/flow-tv-launcher/releases/latest) · [**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Install**](#-installation) · [**Home Assistant**](#-home-assistant-integration) · [**🇺🇦 Українська**](README_UA.md)
+</div>
+
+---
+
+> **Note:** Flow TV Launcher is an **Android TV home screen replacement (APK)** — not a firmware/OS image. It runs safely on top of your existing Android TV 9+ system, preserving all hardware drivers (auto-focus, keystone correction, HDMI, Bluetooth, Wi-Fi), and can be rolled back in seconds.
+
+## ✨ Features
+
+- **Live Google Flow TV Backgrounds (Zero Bundled Videos)**
+  Streams original H.264 MP4 clips directly over HTTPS from `labs.google/flow/tv/channels` (**48 channels**, ~20+ clips per channel) using a **single Media3 ExoPlayer instance** with snapshot crossfades — engineered to stay buttery smooth on 2 GB RAM devices without black flashes. Supports **channel picker**, **Shuffle All**, **pause/next**, and **pure ambient mode**.
+- **Liquid Glass UI (Android 9 Ready)**
+  Inspired by tvOS & iPhone Duo: layered translucent glass surfaces, specular dome highlights, moving ambient dock glow pool, magnetic spring-scale neighbor focus (`DynamicAnimation`), and zero-clipping focus margins. No heavy real-time blur shaders that choke budget TV chipsets.
+- **Automatic Brand-Color Tiles**
+  Curated gradients for popular TV apps plus an on-device dominant-color extractor (`AppColorExtractor`) that samples each installed APK's real icon so every tile and dock glow harmonizes with its logo.
+- **Smart Pulse Shelf (100% On-Device)**
+  A 4-card contextual bottom row powered locally by:
+  - 7-day exponentially decayed launch frequency
+  - Smoothed 24-hour time-of-day affinity (without cluttering the screen with a clock)
+  - Weekday vs. weekend weighting
+  - Markov session transitions (*"what you usually open next after X"*)
+  - Recent app continuity
+  - Live Home Assistant room context (dark room, low/high humidity, pressure drop, temperature)
+  - Mood-matched unseen Flow TV channel discovery
+- **Real-Time Home Assistant Room Telemetry (Optional)**
+  Displays live room **temperature, humidity, illuminance (lx), and atmospheric pressure (mmHg)** with **2 decimal places** via **WebSocket push (`state_changed`)** + 5-second REST fallback. Includes optional **auto-dimming for dark rooms**. No clock, no weather forecast, no Wi-Fi badge clutter.
+- **YouTube Ad-Free Ready**
+  Automatically prioritizes **[TizenTube Cobalt](https://github.com/reisxd/TizenTubeCobalt)** (or SmartTube, or official YouTube TV) on the YouTube dock slot. *(Not bundled in this repository; install from the official upstream repo.)*
+- **Clean App Catalog & Projector Shortcuts**
+  - Full-screen app grid with large centered icons and minimal pin indicator (`★`). Long-press `OK` or press `Menu` to pin/unpin up to 6 apps in the dock.
+  - Built-in **HDMI input** shortcut and **Focus / Keystone** shortcut (tested with Amlogic/DroidLogic `com.droidlogic.keystone` on Wanbo T6 Max).
+  - **Built-in Home Intercept Service** (`AccessibilityService`) for projectors whose firmware hardcodes the physical `HOME` button to the stock launcher.
+  - **Safety hatch:** Long-press **Back** anytime to open Android System Settings.
+
+## 📸 Screenshots
+
+Captured directly from a **Wanbo T6 Max** (`1920×1080`, Android 9, 2 GB RAM):
+
+| Home Screen (Live Flow TV + Smart Pulse) | All Apps (Auto Brand Colors) |
+| :---: | :---: |
+| ![Home Screen](docs/screenshots/home.png) | ![All Apps](docs/screenshots/apps.png) |
+
+| Control Center | Home Assistant Live Climate |
+| :---: | :---: |
+| ![Control Center](docs/screenshots/control-center.png) | ![Home Assistant Climate](docs/screenshots/climate.png) |
+
+## 📋 Compatibility
+
+- **OS:** Android TV / Android 9.0 (API 28) or newer
+- **Tested on:** **Wanbo T6 Max** (`armeabi-v7a`, Amlogic T972, 2 GB RAM, 1920×1080 @ 300 dpi) — `~130–165 MB` total PSS memory during active streaming
+- **ABIs:** Pure Kotlin/JVM APK (no native `.so` bloat) — works on both `armeabi-v7a` and `arm64-v8a`
+- **APK Size:** Lightweight, zero bundled videos
+
+## 🚀 Installation
+
+### Option 1: Direct APK Sideload (Simplest)
+1. Download the latest signed APK from [**Releases**](https://github.com/LipNip/flow-tv-launcher/releases/latest).
+2. Sideload it via USB drive, File Manager+, or Downloader app.
+3. Launch **Flow TV** and optionally enable **Flow TV · Home Intercept** under *Android Settings → Accessibility* if your remote's `HOME` button still opens the stock menu.
+
+### Option 2: Automated ADB Setup (Windows PowerShell)
+Enable **Developer Options → Network / ADB Debugging** on your TV/projector and find its IP address.
+
+```powershell
+# Safe test mode (leaves stock launcher untouched)
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.0.0.apk -Mode TestOnly
+
+# Replace HOME permanently (DISABLES stock launcher safely — never deletes it!)
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.0.0.apk -Mode FullReplace
+```
+
+> The script automatically tries both port **`5555`** and **`3333`** (used by Wanbo T6 Max), saves your stock launcher package name(s) locally to `scripts/stock_launcher_backup.txt`, and supports one-command rollback.
+
+### Option 3: macOS / Linux (Bash)
+```bash
+chmod +x scripts/install_to_projector.sh
+./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.0.0.apk TestOnly
+```
+
+### Rollback Anytime
+```powershell
+.\scripts\rollback_launcher.ps1 -ProjectorIp 192.168.1.50
+```
+Or manually via ADB:
+```bash
+adb shell pm enable --user 0 com.google.android.tvlauncher
+adb shell pm enable --user 0 com.google.android.tungsten.setupwraith
+```
+
+### Optional: Ad-Free YouTube (TizenTube Cobalt)
+Flow TV Launcher does **not** bundle any third-party streaming APKs. If you want an ad-free YouTube TV UI, install **[TizenTube Cobalt](https://github.com/reisxd/TizenTubeCobalt/releases/latest)** directly from the official GitHub repo (or run `.\scripts\install_tizentube.ps1 -ProjectorIp 192.168.1.50`). Flow TV automatically detects and links it to the YouTube dock tile.
+
+## 🏠 Home Assistant Integration
+
+1. In Home Assistant, open **Profile → Security → Long-Lived Access Tokens → Create Token**.
+2. Open the **climate capsule** (top-left on Flow TV) or **Control Center → Home Assistant**.
+3. Enter your local server URL (e.g., `http://homeassistant.local:8123` or `http://192.168.x.x:8123`) and paste your token.
+4. Default entity IDs are:
+   - `sensor.temperature`
+   - `sensor.humidity`
+   - `sensor.illuminance`
+   - `sensor.pressure`
+
+*(Custom entity IDs can be supplied via a debug build drop-in `files/ha_config.json` or customized in `PrefsStore.kt` before building.)*
+
+## 🛠️ Building from Source
+
+Requirements: **JDK 17+**, **Android SDK 35** (minSdk 28), and **Gradle 8.10+**.
+
+```bash
+git clone https://github.com/LipNip/flow-tv-launcher.git
+cd flow-tv-launcher
+
+# Debug build
+./gradlew :app:assembleDebug
+
+# Signed release build (copy keystore.properties.example -> keystore.properties)
+./gradlew :app:assembleRelease
+```
+
+You can also pass signing credentials via environment variables:
+`FLOWTV_KEYSTORE_PATH`, `FLOWTV_KEYSTORE_PASSWORD`, `FLOWTV_KEY_ALIAS`, `FLOWTV_KEY_PASSWORD`.
+
+## 🔒 Privacy & Security
+
+- Zero ads, zero analytics, zero telemetry, zero external accounts.
+- `Smart Pulse` learning data stays strictly on your device.
+- Flow TV fetches playlists and MP4 streams strictly over **HTTPS**.
+- See [SECURITY.md](SECURITY.md) for details.
+
+## ⚠️ Disclaimers
+
+- **Not a firmware/OS image:** Only installs as a standard Android TV home screen APK.
+- **Third-party media:** Flow TV channels and clips belong to [Google Labs Flow TV](https://labs.google/flow/tv/channels) and are streamed directly from their public CDN; no media is redistributed in this repo.
+- **TizenTube Cobalt / SmartTube:** Referenced as optional user-installed third-party apps and not distributed here.
+- **MIT Licensed:** See [LICENSE](LICENSE).

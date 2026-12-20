@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/appGridRoot"
+    android:layout_width="match_parent"
+    android:layout_height="122dp"
+    android:layout_margin="8dp"
+    android:clickable="true"
+    android:clipChildren="false"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingStart="10dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp">
+
+        <ImageView
+            android:id="@+id/appGridIcon"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/appGridLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:ellipsize="end"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="5"
+            android:singleLine="true"
+            android:textColor="@color/tv_ink"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Minimalist pin star dot shown ONLY when pinned in dock -->
+    <TextView
+        android:id="@+id/appGridPinBadge"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="9dp"
+        android:gravity="center"
+        android:text="★"
+        android:textColor="#0B0D14"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</FrameLayout>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flow TV</string>
+    <string name="home_intercept_label">Flow TV · Перехоплення Home</string>
+    <string name="home_intercept_description">Повертає на головний екран Flow TV замість стандартного меню проєктора при натисканні кнопки Додому.</string>
+    <string name="all_apps">Усі програми</string>
+    <string name="open">Відкрити</string>
+    <string name="control_center">Центр керування</string>
+    <string name="search_hint">Пошук програм або каналів Flow TV...</string>
+    <string name="back_esc">Назад</string>
+</resources>

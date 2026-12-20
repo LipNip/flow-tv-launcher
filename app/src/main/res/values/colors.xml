@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tv_bg">#040509</color>
+    <color name="tv_ink">#F7F9FD</color>
+    <color name="tv_ink_soft">#D0D8EA</color>
+    <color name="tv_ink_muted">#9BA6BF</color>
+    <color name="accent_temp">#FCD34D</color>
+    <color name="accent_hum">#7DD3FC</color>
+    <color name="accent_lux">#FEF08A</color>
+    <color name="accent_press">#A5B4FC</color>
+    <color name="accent_ok">#34D399</color>
+    <color name="accent_live">#FB7185</color>
+</resources>
