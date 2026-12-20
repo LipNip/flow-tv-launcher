@@ -149,7 +149,7 @@ class HomeAssistantClient(
             val cached = prefs.loadCachedTelemetry()
             return@withContext (cached ?: RoomTelemetry()).copy(
                 status = HaStatus.UNCONFIGURED,
-                statusMessage = "Додай Long-Lived токен у меню Клімат"
+                statusMessage = Strings.addHaTokenHint
             )
         }
 
@@ -171,7 +171,7 @@ class HomeAssistantClient(
                 val cached = latestSnapshot ?: prefs.loadCachedTelemetry()
                 return@coroutineScope (cached ?: RoomTelemetry()).copy(
                     status = HaStatus.ERROR,
-                    statusMessage = err ?: "Сервер HA недоступний"
+                    statusMessage = err ?: Strings.haUnreachable
                 )
             }
 
@@ -189,7 +189,7 @@ class HomeAssistantClient(
                 illuminanceDeltaLx = lDelta,
                 updatedAtMs = System.currentTimeMillis(),
                 status = HaStatus.LIVE,
-                statusMessage = if (isWsAuthorized) "Live · WebSocket + 5s" else "Live · кожні 5 с"
+                statusMessage = if (isWsAuthorized) "WebSocket + 5s" else "REST · 5s"
             )
             latestSnapshot = fresh
             prefs.saveCachedTelemetry(fresh)

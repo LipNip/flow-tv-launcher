@@ -87,6 +87,14 @@ class PrefsStore(private val context: Context) {
         get() = prefs.getBoolean("auto_dim_lux", true)
         set(value) = prefs.edit().putBoolean("auto_dim_lux", value).apply()
 
+    var liquidGlassEnabled: Boolean
+        get() = prefs.getBoolean("liquid_glass_enabled", true)
+        set(value) = prefs.edit().putBoolean("liquid_glass_enabled", value).apply()
+
+    var languageCode: String
+        get() = prefs.getString("lang_code", "") ?: ""
+        set(value) = prefs.edit().putString("lang_code", value).apply()
+
     var seenFlowSlugs: Set<String>
         get() = prefs.getStringSet("seen_flow_slugs", emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet("seen_flow_slugs", value).apply()
@@ -107,10 +115,21 @@ class PrefsStore(private val context: Context) {
         pressureEntity = prefs.getString("ha_press", DEFAULT_PRESS_ENTITY) ?: DEFAULT_PRESS_ENTITY
     )
 
-    fun saveHaConfig(baseUrl: String, token: String) {
+    fun saveHaConfig(
+        baseUrl: String,
+        token: String,
+        tempEntity: String = DEFAULT_TEMP_ENTITY,
+        humidityEntity: String = DEFAULT_HUM_ENTITY,
+        luxEntity: String = DEFAULT_LUX_ENTITY,
+        pressureEntity: String = DEFAULT_PRESS_ENTITY
+    ) {
         prefs.edit()
             .putString("ha_url", baseUrl.trim().trimEnd('/').ifEmpty { DEFAULT_HA_URL })
             .putString("ha_token", token.trim())
+            .putString("ha_temp", tempEntity.trim().ifEmpty { DEFAULT_TEMP_ENTITY })
+            .putString("ha_hum", humidityEntity.trim().ifEmpty { DEFAULT_HUM_ENTITY })
+            .putString("ha_lux", luxEntity.trim().ifEmpty { DEFAULT_LUX_ENTITY })
+            .putString("ha_press", pressureEntity.trim().ifEmpty { DEFAULT_PRESS_ENTITY })
             .apply()
     }
 

@@ -6,20 +6,10 @@ import java.util.Calendar
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.ln
-import kotlin.math.pow
 
 /**
  * Smart Pulse Engine — purely local, privacy-safe contextual recommender for the 4 bottom cards.
- *
- * Signals fused in real time:
- *  1) Exponentially decayed app launch frequency (7-day half-life)
- *  2) Smoothed 24-hour time-of-day affinity (Gaussian kernel across adjacent hours; no clock shown!)
- *  3) Weekday vs weekend affinity
- *  4) Markov session transitions ("what you usually open next after X")
- *  5) Continuity (last opened app when you press Home)
- *  6) Live Home Assistant room context (illuminance, temperature, humidity, pressure delta)
- *  7) Flow TV mood-matched unseen channel discovery
- *  8) Diverse slot reranking so the 4 cards always feel fresh, varied, and genuinely useful
+ * Respects device capabilities (hides Focus/Keystone on regular TVs/boxes/tablets) and UK/EN strings.
  */
 class SmartShelfEngine(private val prefs: PrefsStore) {
 
@@ -56,7 +46,6 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
         }
         launchCountToday++
 
-        // Learn Markov transition if user switched apps within 90 minutes
         val prev = lastAppId
         if (prev != null && prev != appId && now - lastAppAtMs < 90 * 60 * 1000L) {
             val prevStats = stats.getOrPut(prev) { AppStats() }
@@ -79,7 +68,9 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
         dockEntries: List<AppEntry>,
         telemetry: RoomTelemetry,
         flowRepo: FlowTvRepository,
-        activeChannelSlug: String
+        activeChannelSlug: String,
+        isProjector: Boolean = true,
+        hasHdmi: Boolean = true
     ): List<SmartCard> {
         val now = System.currentTimeMillis()
         val cal = Calendar.getInstance()
@@ -95,21 +86,21 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
 
         val candidates = mutableListOf<SmartCard>()
 
-        // 1) Continuity card: jump back into what was open recently
+        // 1) Continuity card
         val recentId = lastAppId
         if (recentId != null && now - lastAppAtMs < 4 * 60 * 60 * 1000L) {
             val entry = allPool.firstOrNull { it.id == recentId }
             if (entry != null) {
                 val minsAgo = ((now - lastAppAtMs) / 60_000L).coerceAtLeast(1L)
                 val sub = when {
-                    minsAgo < 5 -> "Незавершена сесія · щойно"
-                    minsAgo < 60 -> "Повернутися · $minsAgo хв тому"
-                    else -> "Продовжити перегляд"
+                    minsAgo < 5 -> Strings.subJustNow
+                    minsAgo < 60 -> Strings.subMinsAgo(minsAgo)
+                    else -> Strings.subContinue
                 }
                 candidates += SmartCard(
                     id = "cont:${entry.id}",
                     kind = SmartCardKind.CONTINUITY,
-                    tag = "Щойно",
+                    tag = Strings.tagNow,
                     title = entry.label,
                     subtitle = sub,
                     accentColor = entry.auraColor,
@@ -120,21 +111,21 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             }
         }
 
-        // 2) Markov next-app prediction ("what you usually open after lastAppId")
+        // 2) Markov next-app prediction
         if (recentId != null) {
             val prevStats = stats[recentId]
             val bestNext = prevStats?.transitions?.maxByOrNull { it.value }
             if (bestNext != null && bestNext.value >= 1.0) {
                 val target = allPool.firstOrNull { it.id == bestNext.key }
-                val prevName = allPool.firstOrNull { it.id == recentId }?.label ?: "попереднього"
+                val prevName = allPool.firstOrNull { it.id == recentId }?.label ?: "..."
                 if (target != null) {
                     val conf = (bestNext.value / prevStats.transitions.values.sum().coerceAtLeast(1.0))
                     candidates += SmartCard(
                         id = "trans:${target.id}",
                         kind = SmartCardKind.TRANSITION,
-                        tag = "Далі?",
+                        tag = Strings.tagNext,
                         title = target.label,
-                        subtitle = "Ти часто відкриваєш після $prevName",
+                        subtitle = Strings.subAfter(prevName),
                         accentColor = target.auraColor,
                         score = 1.35 + conf * 0.55,
                         targetAppId = target.id,
@@ -144,7 +135,7 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             }
         }
 
-        // 3) Habit-ranked apps (time-of-day Gaussian affinity + recency decay + room lighting bias)
+        // 3) Habit-ranked apps
         allPool.forEach { entry ->
             if (entry.specialAction != null) return@forEach
             val st = stats[entry.id]
@@ -154,18 +145,16 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             if (total > 0.25) {
                 val reasonTag = when {
                     entry.label.equals("Twitch", true) -> "LIVE"
-                    st != null && smoothHourAffinity(st.hourHist, hour) > 0.35 -> "Твій ритм"
-                    darkRoom && isCinemaLike(entry) -> "Для темряви"
-                    entry.badge.contains("Без реклами") -> "YouTube"
+                    st != null && smoothHourAffinity(st.hourHist, hour) > 0.35 -> Strings.tagRhythm
+                    darkRoom && isCinemaLike(entry) -> Strings.tagDark
+                    entry.badge.contains("Без реклами") || entry.badge.contains("Ad-free") -> "YouTube"
                     else -> entry.category
                 }
                 val reasonSub = when {
                     entry.meta.contains("cobalt", true) || entry.meta.contains("tizentube", true) ->
-                        "TizenTube Cobalt · без реклами"
-                    st != null && st.totalLaunches >= 3 ->
-                        "Один із твоїх частих виборів зараз"
-                    darkRoom && isCinemaLike(entry) ->
-                        "Ідеально під низьке світло в кімнаті"
+                        if (Strings.current == Strings.Lang.UK) "TizenTube Cobalt · без реклами" else "TizenTube Cobalt · ad-free"
+                    st != null && st.totalLaunches >= 3 -> Strings.subFreq
+                    darkRoom && isCinemaLike(entry) -> Strings.subDarkPick
                     else -> entry.category
                 }
                 candidates += SmartCard(
@@ -182,16 +171,16 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             }
         }
 
-        // 4) Live Home Assistant room intelligence card (never clock/weather — only real room sensors!)
+        // 4) Live Home Assistant room card
         buildClimateCard(telemetry)?.let { candidates += it }
 
         // 5) Mood-matched unseen Flow TV discovery card
         val moodChannel = flowRepo.pickMoodChannel(darkRoom, prefs.seenFlowSlugs)
-        val discoveryTitle = moodChannel?.name ?: "Усі канали Flow TV"
+        val discoveryTitle = moodChannel?.name ?: Strings.titleAllFlow
         val discoverySub = when {
             moodChannel != null && moodChannel.slug != activeChannelSlug ->
-                if (darkRoom) "Спокійний фон під темну кімнату" else "Свіжий арт-канал · Veo 2"
-            else -> "48 каналів · прямий ефір"
+                if (darkRoom) Strings.subCalmFlow else Strings.subFreshFlow
+            else -> Strings.subFlow48
         }
         candidates += SmartCard(
             id = "flow:${moodChannel?.slug ?: "browse"}",
@@ -205,37 +194,39 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             openChannelsModal = moodChannel == null
         )
 
-        // 6) Projector quick action (Focus / HDMI) — smarter boost on fresh start or bright room
+        // 6) Device-aware quick actions
         val firstSessionToday = launchCountToday == 0
-        candidates += SmartCard(
-            id = "proj:focus",
-            kind = SmartCardKind.PROJECTOR_ACTION,
-            tag = "Оптика",
-            title = "Фокус / Трапеція",
-            subtitle = if (firstSessionToday) "Швидке підрівнювання на старті" else "Калібрування картинки",
-            accentColor = Color.parseColor("#2DD4BF"),
-            score = if (firstSessionToday) 1.18 else 0.72,
-            specialAction = SpecialAction.PROJECTOR_FOCUS
-        )
-        candidates += SmartCard(
-            id = "proj:hdmi",
-            kind = SmartCardKind.PROJECTOR_ACTION,
-            tag = "Сигнал",
-            title = "HDMI вхід",
-            subtitle = "Консоль або ноутбук · Low Lag",
-            accentColor = Color.parseColor("#38BDF8"),
-            score = 0.78,
-            specialAction = SpecialAction.HDMI_INPUT
-        )
+        if (isProjector) {
+            candidates += SmartCard(
+                id = "proj:focus",
+                kind = SmartCardKind.PROJECTOR_ACTION,
+                tag = Strings.tagOptics,
+                title = Strings.focusFull,
+                subtitle = if (firstSessionToday) Strings.subFocusStart else Strings.subFocusCal,
+                accentColor = Color.parseColor("#2DD4BF"),
+                score = if (firstSessionToday) 1.18 else 0.72,
+                specialAction = SpecialAction.PROJECTOR_FOCUS
+            )
+        }
+        if (hasHdmi) {
+            candidates += SmartCard(
+                id = "proj:hdmi",
+                kind = SmartCardKind.PROJECTOR_ACTION,
+                tag = Strings.tagSignal,
+                title = Strings.hdmiFull,
+                subtitle = Strings.subHdmi,
+                accentColor = Color.parseColor("#38BDF8"),
+                score = 0.80,
+                specialAction = SpecialAction.HDMI_INPUT
+            )
+        }
 
-        // 7) Diversity Reranker: pick 4 distinct, highest-utility cards
+        // 7) Diversity reranker
         val picked = mutableListOf<SmartCard>()
         val usedAppIds = mutableSetOf<String>()
         val usedKinds = mutableMapOf<SmartCardKind, Int>()
-
         val sorted = candidates.sortedByDescending { it.score }
 
-        // First pass: at most 1 card per kind (guarantee rich variety!)
         for (c in sorted) {
             if (picked.size >= 4) break
             if (c.targetAppId != null && c.targetAppId in usedAppIds) continue
@@ -244,8 +235,6 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             c.targetAppId?.let { usedAppIds += it }
             usedKinds[c.kind] = 1
         }
-
-        // Second pass: fill remaining slots with best remaining distinct apps/actions
         for (c in sorted) {
             if (picked.size >= 4) break
             if (picked.any { it.id == c.id }) continue
@@ -253,7 +242,6 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             picked += c
             c.targetAppId?.let { usedAppIds += it }
         }
-
         return picked
     }
 
@@ -263,8 +251,8 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
                 id = "ha:setup",
                 kind = SmartCardKind.ROOM_CLIMATE,
                 tag = "HA",
-                title = "Підключи дім",
-                subtitle = "Додай токен Home Assistant",
+                title = Strings.titleConnectHa,
+                subtitle = Strings.subConnectHa,
                 accentColor = Color.parseColor("#34D399"),
                 score = 1.05,
                 openHaModal = true
@@ -275,6 +263,7 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
         val hum = t.humidityPct
         val temp = t.temperatureC
         val press = t.pressureMmHg
+        val mm = Strings.mmHg
 
         val summary = buildString {
             temp?.let { append(String.format(Locale.US, "%.2f°", it)) }
@@ -284,7 +273,7 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             }
             press?.let {
                 if (isNotEmpty()) append(" · ")
-                append(String.format(Locale.US, "%.2f мм", it))
+                append(String.format(Locale.US, "%.2f %s", it, mm))
             }
         }
 
@@ -292,8 +281,8 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             t.pressureDeltaMmHg <= -2.5 && press != null -> SmartCard(
                 id = "ha:press_drop",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = "Тиск ↓",
-                title = String.format(Locale.US, "Тиск · %.2f мм", press),
+                tag = Strings.tagPressDown,
+                title = String.format(Locale.US, "%s · %.2f %s", Strings.pressure, press, mm),
                 subtitle = summary,
                 accentColor = Color.parseColor("#A5B4FC"),
                 score = 1.48,
@@ -302,9 +291,9 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             hum != null && hum < 35.0 -> SmartCard(
                 id = "ha:dry",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = "Сухо",
-                title = String.format(Locale.US, "Вологість · %.2f%%", hum),
-                subtitle = "Варто зволожити повітря",
+                tag = Strings.tagDry,
+                title = String.format(Locale.US, "%s · %.2f%%", Strings.humidity, hum),
+                subtitle = Strings.subHumidify,
                 accentColor = Color.parseColor("#FBBF24"),
                 score = 1.52,
                 openHaModal = true
@@ -312,9 +301,9 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             hum != null && hum > 65.0 -> SmartCard(
                 id = "ha:humid",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = "Волого",
-                title = String.format(Locale.US, "Вологість · %.2f%%", hum),
-                subtitle = "Можна провітрити кімнату",
+                tag = Strings.tagHumid,
+                title = String.format(Locale.US, "%s · %.2f%%", Strings.humidity, hum),
+                subtitle = Strings.subVentilate,
                 accentColor = Color.parseColor("#38BDF8"),
                 score = 1.46,
                 openHaModal = true
@@ -322,8 +311,8 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             temp != null && (temp > 25.5 || temp < 18.5) -> SmartCard(
                 id = "ha:temp",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = if (temp > 25.5) "Тепло" else "Свіжо",
-                title = String.format(Locale.US, "Кімната · %.2f°C", temp),
+                tag = if (temp > 25.5) Strings.tagWarm else Strings.tagCool,
+                title = String.format(Locale.US, "%.2f°C", temp),
                 subtitle = summary,
                 accentColor = if (temp > 25.5) Color.parseColor("#FB923C") else Color.parseColor("#7DD3FC"),
                 score = 1.42,
@@ -332,9 +321,9 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             lux != null && lux < 18.0 -> SmartCard(
                 id = "ha:cinema_dark",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = "Кіно",
-                title = String.format(Locale.US, "Темрява · %.2f lx", lux),
-                subtitle = summary.ifEmpty { "Авто-комфорт для проєктора" },
+                tag = Strings.tagCinema,
+                title = String.format(Locale.US, "%s · %.2f lx", Strings.tagDark, lux),
+                subtitle = summary.ifEmpty { Strings.subCinemaComfort },
                 accentColor = Color.parseColor("#34D399"),
                 score = 1.32,
                 openHaModal = true
@@ -342,9 +331,9 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
             lux != null && lux >= 90.0 -> SmartCard(
                 id = "ha:bright",
                 kind = SmartCardKind.ROOM_CLIMATE,
-                tag = "Світло",
-                title = String.format(Locale.US, "Світло · %.2f lx", lux),
-                subtitle = "Підвищений контраст екрана",
+                tag = Strings.tagLight,
+                title = String.format(Locale.US, "%s · %.2f lx", Strings.light, lux),
+                subtitle = Strings.subHighContrast,
                 accentColor = Color.parseColor("#FEF08A"),
                 score = 1.28,
                 openHaModal = true
@@ -353,8 +342,8 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
                 id = "ha:calm",
                 kind = SmartCardKind.ROOM_CLIMATE,
                 tag = "HA",
-                title = if (temp != null && hum != null) String.format(Locale.US, "%.2f° · %.2f%%", temp, hum) else "Сенсори кімнати",
-                subtitle = summary.ifEmpty { "Відкрити клімат-панель" },
+                title = if (temp != null && hum != null) String.format(Locale.US, "%.2f° · %.2f%%", temp, hum) else Strings.haClimateTitle,
+                subtitle = summary.ifEmpty { Strings.subConnectHa },
                 accentColor = Color.parseColor("#34D399"),
                 score = 1.15,
                 openHaModal = true
@@ -364,7 +353,7 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
 
     private fun computeHabitScore(st: AppStats, now: Long, hour: Int, isWeekend: Boolean): Double {
         val ageDays = ((now - st.lastLaunchMs).coerceAtLeast(0L)) / (24.0 * 3600_000.0)
-        val decay = exp(-ageDays * (ln(2.0) / 7.0)) // 7-day half-life
+        val decay = exp(-ageDays * (ln(2.0) / 7.0))
         val freq = ln(1.0 + st.totalLaunches) / 3.2
         val hourAff = smoothHourAffinity(st.hourHist, hour)
         val daySum = (st.weekdayCount + st.weekendCount).coerceAtLeast(1.0)
@@ -379,7 +368,7 @@ class SmartShelfEngine(private val prefs: PrefsStore) {
         for (h in 0 until 24) {
             var d = kotlin.math.abs(h - targetHour)
             if (d > 12) d = 24 - d
-            val w = exp(-(d * d) / (2.0 * 1.8 * 1.8)) // sigma = 1.8 hours
+            val w = exp(-(d * d) / (2.0 * 1.8 * 1.8))
             weighted += hist[h] * w
         }
         return (weighted / total).coerceIn(0.0, 1.0)

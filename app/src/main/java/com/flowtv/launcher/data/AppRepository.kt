@@ -96,8 +96,22 @@ class AppRepository(private val context: Context) {
         }
         extra?.let { result.add(it.id) }
 
-        result.add("action:hdmi")
-        result.add("action:focus")
+        if (DeviceCapabilities.hasAnyHdmiSupport(context)) {
+            result.add("action:hdmi")
+        }
+        if (DeviceCapabilities.isProjector(context)) {
+            result.add("action:focus")
+        } else {
+            // On regular TVs / boxes / tablets fill remaining dock slots with popular apps or Settings
+            val more = pickFirst {
+                val p = it.packageName.orEmpty().lowercase()
+                p.contains("netflix") || p.contains("plex") || p.contains("primevideo") || p.contains("hulu") || p.contains("disney") || p.contains("browser") || p.contains("chrome")
+            }
+            more?.let { result.add(it.id) }
+            if (result.size < PrefsStore.MAX_DOCK_APPS) {
+                result.add("action:settings")
+            }
+        }
 
         return result.distinct().take(PrefsStore.MAX_DOCK_APPS)
     }
@@ -122,12 +136,12 @@ class AppRepository(private val context: Context) {
 
     fun allAppsPortal() = AppEntry(
         id = "portal:apps",
-        label = "Програми",
+        label = Strings.appsPortal,
         packageName = null,
-        category = "Каталог",
-        subtitle = "Усі встановлені додатки проєктора.",
-        badge = "Усі APK",
-        meta = "Android 9",
+        category = Strings.appsPortal,
+        subtitle = Strings.portalSub,
+        badge = "APK",
+        meta = "Android ${android.os.Build.VERSION.RELEASE}",
         gradientStart = Color.parseColor("#64748B"),
         gradientEnd = Color.parseColor("#1E293B"),
         auraColor = Color.parseColor("#94A3B8"),
@@ -138,12 +152,12 @@ class AppRepository(private val context: Context) {
 
     fun hdmiActionEntry() = AppEntry(
         id = "action:hdmi",
-        label = "HDMI",
+        label = Strings.hdmiLabel,
         packageName = null,
-        category = "Джерело",
-        subtitle = "Миттєвий перехід на консоль, ПК або приставку з низькою затримкою.",
-        badge = "Low Latency",
-        meta = "Зовнішній сигнал HDMI",
+        category = Strings.tagSignal,
+        subtitle = Strings.hdmiSub,
+        badge = Strings.lowLatency,
+        meta = Strings.hdmiFull,
         gradientStart = Color.parseColor("#2563EB"),
         gradientEnd = Color.parseColor("#0F2A6B"),
         auraColor = Color.parseColor("#3B82F6"),
@@ -153,12 +167,12 @@ class AppRepository(private val context: Context) {
 
     fun focusActionEntry() = AppEntry(
         id = "action:focus",
-        label = "Фокус",
+        label = Strings.focusLabel,
         packageName = null,
-        category = "Оптика",
-        subtitle = "Автофокус і корекція трапеції проєктора.",
-        badge = "Трапеція",
-        meta = "Оптика Wanbo",
+        category = Strings.tagOptics,
+        subtitle = Strings.focusSub,
+        badge = Strings.tagOptics,
+        meta = Strings.focusFull,
         gradientStart = Color.parseColor("#0D9488"),
         gradientEnd = Color.parseColor("#064E3B"),
         auraColor = Color.parseColor("#2DD4BF"),
@@ -168,12 +182,12 @@ class AppRepository(private val context: Context) {
 
     fun settingsActionEntry() = AppEntry(
         id = "action:settings",
-        label = "Система",
+        label = Strings.systemLabel,
         packageName = null,
-        category = "Android 9",
-        subtitle = "Системні налаштування Wi-Fi, Bluetooth, звуку та оновлень.",
+        category = "Android",
+        subtitle = Strings.settingsSub,
         badge = "Android",
-        meta = "Android Settings",
+        meta = Strings.androidSettings,
         gradientStart = Color.parseColor("#475569"),
         gradientEnd = Color.parseColor("#0F172A"),
         auraColor = Color.parseColor("#94A3B8"),
@@ -185,10 +199,10 @@ class AppRepository(private val context: Context) {
         id = "virtual:youtube",
         label = "YouTube",
         packageName = null,
-        category = "Відео",
-        subtitle = "Встанови TizenTube Cobalt — дизайн 1-в-1 YouTube TV без реклами.",
-        badge = "Не встановлено",
-        meta = "install_tizentube.ps1",
+        category = "Video",
+        subtitle = Strings.ytSubCobalt,
+        badge = Strings.notInstalled,
+        meta = "TizenTube Cobalt",
         gradientStart = Color.parseColor("#FF2E54"),
         gradientEnd = Color.parseColor("#991B1B"),
         auraColor = Color.parseColor("#FF375F"),
@@ -200,10 +214,10 @@ class AppRepository(private val context: Context) {
         id = "virtual:twitch",
         label = "Twitch",
         packageName = null,
-        category = "Стріми",
-        subtitle = "Twitch ще не встановлено.",
-        badge = "Не встановлено",
-        meta = "Прямі трансляції",
+        category = "Live",
+        subtitle = Strings.twitchSub,
+        badge = Strings.notInstalled,
+        meta = "Twitch",
         gradientStart = Color.parseColor("#9146FF"),
         gradientEnd = Color.parseColor("#4C1D95"),
         auraColor = Color.parseColor("#A855F7"),
@@ -241,6 +255,12 @@ class AppRepository(private val context: Context) {
         val candidatePkgs = listOf(
             "com.droidlogic.tvinput",
             "com.amlogic.tvinput",
+            "com.sony.dtv.tvinput.external",
+            "com.mediatek.wwtv.tvcenter",
+            "com.tcl.tv",
+            "com.hisense.tv.inputs",
+            "com.xiaomi.mitv.tvplayer",
+            "com.realtek.tvinput",
             "com.wanbo.hdmi",
             "com.tw.tv",
             "com.android.tv",
@@ -314,13 +334,13 @@ class AppRepository(private val context: Context) {
     }
 
     private fun badgeForPackage(pkg: String, label: String): String = when {
-        isCobaltYouTube(pkg, label) -> "TizenTube · Без реклами"
-        isSmartTube(pkg, label) -> "Без реклами"
-        pkg == "com.google.android.youtube.tv" -> "Офіційний клієнт"
-        pkg.contains("twitch", true) -> "Прямі ефіри"
-        pkg.contains("netflix", true) -> "Серіали й кіно"
-        pkg.contains("kodi", true) || pkg.contains("plex", true) || pkg.contains("lampa", true) -> "Медіацентр"
-        else -> "Додаток"
+        isCobaltYouTube(pkg, label) -> Strings.ytBadgeCobalt
+        isSmartTube(pkg, label) -> Strings.ytBadgeSmart
+        pkg == "com.google.android.youtube.tv" -> Strings.ytBadgeOfficial
+        pkg.contains("twitch", true) -> Strings.twitchBadge
+        pkg.contains("netflix", true) -> Strings.netflixBadge
+        pkg.contains("kodi", true) || pkg.contains("plex", true) || pkg.contains("lampa", true) -> Strings.mediaCenterBadge
+        else -> Strings.appBadge
     }
 
     private fun categoryForPackage(pkg: String, label: String): String = when {
@@ -335,17 +355,12 @@ class AppRepository(private val context: Context) {
     }
 
     private fun subtitleForPackage(pkg: String, label: String): String = when {
-        isCobaltYouTube(pkg, label) -> "TizenTube Cobalt · Офіційний дизайн YouTube TV без реклами та зі SponsorBlock."
-        isSmartTube(pkg, label) -> "SmartTube · Швидкий клієнт YouTube без реклами та зі SponsorBlock."
-        pkg.contains("twitch", true) -> "Прямі трансляції у високій якості з плавним керуванням пультом."
-        pkg.contains("netflix", true) -> "Запуск улюблених серіалів та збереженого списку."
-        pkg.contains("megogo", true) -> "Фільми, спорт та телебачення."
-        pkg.contains("disney", true) -> "Премʼєри та серіали Disney+."
-        pkg.contains("kodi", true) -> "Локальний та мережевий медіацентр."
-        pkg.contains("mxtech", true) -> "Швидкий апаратний відеоплеєр."
-        pkg.contains("geforcenow", true) -> "Хмарний геймінг на великому екрані."
-        pkg.contains("spotify", true) -> "Музика й подкасти через Bluetooth або динаміки."
-        else -> "Встановлений додаток на проєкторі."
+        isCobaltYouTube(pkg, label) -> Strings.ytSubCobalt
+        isSmartTube(pkg, label) -> Strings.ytSubSmart
+        pkg.contains("twitch", true) -> Strings.twitchSub
+        pkg.contains("netflix", true) -> Strings.netflixBadge
+        pkg.contains("kodi", true) -> Strings.mediaCenterBadge
+        else -> Strings.installedSub
     }
 
     private fun customIconForPackage(pkg: String, label: String): Int? = when {

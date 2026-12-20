@@ -67,8 +67,8 @@
             android:orientation="horizontal"
             android:padding="6dp">
 
-            <!-- Home Assistant Room Telemetry Capsule -->
-            <LinearLayout
+            <!-- Home Assistant Room Telemetry Capsule (live refracted Liquid Glass!) -->
+            <com.flowtv.launcher.ui.LiquidGlassPillLayout
                 android:id="@+id/haPill"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -164,15 +164,15 @@
                     android:text="---.-- мм"
                     android:textColor="@color/tv_ink"
                     android:textSize="13sp" />
-            </LinearLayout>
+            </com.flowtv.launcher.ui.LiquidGlassPillLayout>
 
             <Space
                 android:layout_width="0dp"
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <!-- Flow TV Mini Control Pill -->
-            <LinearLayout
+            <!-- Flow TV Mini Control Pill (live refracted Liquid Glass!) -->
+            <com.flowtv.launcher.ui.LiquidGlassPillLayout
                 android:id="@+id/flowMiniBar"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
@@ -224,7 +224,7 @@
                     android:padding="7dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_next" />
-            </LinearLayout>
+            </com.flowtv.launcher.ui.LiquidGlassPillLayout>
 
             <!-- 3 Pure Circular Glass Controls -->
             <ImageButton
@@ -418,8 +418,8 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- LIQUID GLASS DOCK WITH MOVING AMBIENT GLOW POOL -->
-        <FrameLayout
+        <!-- LIQUID GLASS DOCK (live refracted Flow TV backdrop + sliding chromatic spring capsule!) -->
+        <com.flowtv.launcher.ui.LiquidGlassDockLayout
             android:id="@+id/dockContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -435,7 +435,8 @@
                 android:layout_width="180dp"
                 android:layout_height="96dp"
                 android:layout_gravity="bottom|start"
-                android:translationY="22dp" />
+                android:translationY="22dp"
+                android:visibility="gone" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/dockRecycler"
@@ -445,7 +446,7 @@
                 android:clipToPadding="false"
                 android:descendantFocusability="afterDescendants"
                 android:overScrollMode="never" />
-        </FrameLayout>
+        </com.flowtv.launcher.ui.LiquidGlassDockLayout>
 
         <!-- SMART PULSE: 4 CONTEXT-AWARE CARDS -->
         <androidx.recyclerview.widget.RecyclerView
@@ -526,6 +527,7 @@
             android:padding="6dp">
 
             <TextView
+                android:id="@+id/allAppsTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -673,6 +675,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/haModalTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
@@ -717,7 +720,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:padding="14dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Температура" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
+                    <TextView android:id="@+id/haLblTemp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Температура" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
                     <TextView android:id="@+id/haModalTemp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" android:text="--.--°" android:textColor="@color/accent_temp" android:textSize="22sp" />
                 </LinearLayout>
 
@@ -729,7 +732,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:padding="14dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Вологість" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
+                    <TextView android:id="@+id/haLblHum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Вологість" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
                     <TextView android:id="@+id/haModalHum" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" android:text="--.--%" android:textColor="@color/accent_hum" android:textSize="22sp" />
                 </LinearLayout>
 
@@ -741,7 +744,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:padding="14dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Світло" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
+                    <TextView android:id="@+id/haLblLux" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Світло" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
                     <TextView android:id="@+id/haModalLux" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" android:text="--.-- lx" android:textColor="@color/accent_lux" android:textSize="22sp" />
                 </LinearLayout>
 
@@ -752,7 +755,7 @@
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:padding="14dp">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Тиск" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
+                    <TextView android:id="@+id/haLblPress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Тиск" android:textColor="@color/tv_ink_muted" android:textSize="11sp" />
                     <TextView android:id="@+id/haModalPress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-medium" android:text="---.-- мм" android:textColor="@color/accent_press" android:textSize="22sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -784,6 +787,87 @@
                 android:textColor="@color/tv_ink"
                 android:textColorHint="#80FFFFFF"
                 android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/haEntityToggleLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="Sensor entity IDs"
+                android:textColor="@color/tv_ink_muted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/inputEntityTemp"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:hint="sensor.temperature"
+                    android:inputType="text"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_ink"
+                    android:textColorHint="#66FFFFFF"
+                    android:textSize="11sp" />
+
+                <EditText
+                    android:id="@+id/inputEntityHum"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:hint="sensor.humidity"
+                    android:inputType="text"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_ink"
+                    android:textColorHint="#66FFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/inputEntityLux"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:hint="sensor.illuminance"
+                    android:inputType="text"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_ink"
+                    android:textColorHint="#66FFFFFF"
+                    android:textSize="11sp" />
+
+                <EditText
+                    android:id="@+id/inputEntityPress"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:hint="sensor.pressure"
+                    android:inputType="text"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/tv_ink"
+                    android:textColorHint="#66FFFFFF"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -864,6 +948,7 @@
                     android:padding="4dp">
 
                     <TextView
+                        android:id="@+id/ctrlTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -887,6 +972,7 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/ctrlFlowBgLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
@@ -1026,6 +1112,40 @@
                         android:textColor="@color/tv_ink"
                         android:textSize="13sp" />
 
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/ctrlGlassBtn"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Скло: Liquid"
+                            android:textColor="@color/tv_ink"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:id="@+id/ctrlLangBtn"
+                            android:layout_width="0dp"
+                            android:layout_height="38dp"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="Мова: UK"
+                            android:textColor="@color/tv_ink"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
                     <TextView
                         android:id="@+id/ctrlSettingsBtn"
                         android:layout_width="match_parent"
@@ -1057,12 +1177,11 @@
 
         <LinearLayout
             android:id="@+id/searchCard"
-            android:layout_width="680dp"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="18dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:layout_width="700dp"
+            android:layout_height="440dp"
+            android:layout_gravity="center"
+            android:clipChildren="true"
+            android:clipToPadding="true"
             android:orientation="vertical"
             android:padding="22dp">
 
@@ -1108,12 +1227,16 @@
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/searchRecycler"
                 android:layout_width="match_parent"
-                android:layout_height="300dp"
-                android:layout_marginTop="8dp"
-                android:clipChildren="false"
+                android:layout_height="0dp"
+                android:layout_marginTop="10dp"
+                android:layout_weight="1"
+                android:clipChildren="true"
                 android:clipToPadding="false"
                 android:overScrollMode="never"
-                android:padding="14dp" />
+                android:paddingStart="8dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="16dp" />
         </LinearLayout>
     </FrameLayout>
 </FrameLayout>

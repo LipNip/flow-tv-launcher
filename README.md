@@ -6,7 +6,7 @@
   **A lightweight, ad-free Apple TV (tvOS Liquid Glass) home screen launcher for Android TV 9+ projectors & boxes — with live Google Flow TV video streams, real-time Home Assistant room telemetry, and an on-device Smart Pulse shelf.**
 
   [![Release](https://img.shields.io/github/v/release/LipNip/flow-tv-launcher?style=flat-square&color=38bdf8)](https://github.com/LipNip/flow-tv-launcher/releases/latest)
-  [![Android](https://img.shields.io/badge/Android_TV-9.0%2B_(API_28)-34d399?style=flat-square&logo=android&logoColor=white)](https://github.com/LipNip/flow-tv-launcher/releases/latest)
+  [![Android](https://img.shields.io/badge/Android_TV-7.0%2B_(API_24)-34d399?style=flat-square&logo=android&logoColor=white)](https://github.com/LipNip/flow-tv-launcher/releases/latest)
   [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-8b5cf6?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
   [![License](https://img.shields.io/github/license/LipNip/flow-tv-launcher?style=flat-square)](LICENSE)
 
@@ -21,8 +21,8 @@
 
 - **Live Google Flow TV Backgrounds (Zero Bundled Videos)**
   Streams original H.264 MP4 clips directly over HTTPS from `labs.google/flow/tv/channels` (**48 channels**, ~20+ clips per channel) using a **single Media3 ExoPlayer instance** with snapshot crossfades — engineered to stay buttery smooth on 2 GB RAM devices without black flashes. Supports **channel picker**, **Shuffle All**, **pause/next**, and **pure ambient mode**.
-- **Liquid Glass UI (Android 9 Ready)**
-  Inspired by tvOS & iPhone Duo: layered translucent glass surfaces, specular dome highlights, moving ambient dock glow pool, magnetic spring-scale neighbor focus (`DynamicAnimation`), and zero-clipping focus margins. No heavy real-time blur shaders that choke budget TV chipsets.
+- **Liquid Glass Engine (Android 7.0+ Ready)**
+  Adapted from `Kyant0/AndroidLiquidGlass` math: samples the live Flow TV video into a tiny `160×90` reusable buffer at ~9 fps with zero allocations, applies a fast separable frost blur + `1.5×` vibrancy boost, bends pixels through a GPU-accelerated `circleMap` vertex refraction mesh inside continuous-curvature squircles, adds dual-sided 45° Fresnel specular rims + subtle chromatic dispersion, and slides a damped spring capsule behind the active dock app. Toggle **Liquid / Lite** anytime in Control Center.
 - **Automatic Brand-Color Tiles**
   Curated gradients for popular TV apps plus an on-device dominant-color extractor (`AppColorExtractor`) that samples each installed APK's real icon so every tile and dock glow harmonizes with its logo.
 - **Smart Pulse Shelf (100% On-Device)**
@@ -62,10 +62,12 @@ Captured directly from a **Wanbo T6 Max** (`1920×1080`, Android 9, 2 GB RAM):
 
 ## 📋 Compatibility
 
-- **OS:** Android TV / Android 9.0 (API 28) or newer
+- **OS:** Android TV / Google TV / Fire OS 6+ / Android **7.0+ (API 24+)**
+- **Devices:** Smart projectors (auto-detects keystone/focus optics), TV boxes/sticks, Android/Google TV sets, and landscape Android tablets (responsive `720p / 1080p / 4K` grids + touch support)
+- **Languages:** Instant **English / Ukrainian** toggle in Control Center (auto-follows system locale)
 - **Tested on:** **Wanbo T6 Max** (`armeabi-v7a`, Amlogic T972, 2 GB RAM, 1920×1080 @ 300 dpi) — `~130–165 MB` total PSS memory during active streaming
 - **ABIs:** Pure Kotlin/JVM APK (no native `.so` bloat) — works on both `armeabi-v7a` and `arm64-v8a`
-- **APK Size:** Lightweight, zero bundled videos
+- **APK Size:** Lightweight, zero bundled videos (tiny 12 MB bounded thumbnail disk cache for the 48-channel picker)
 
 ## 🚀 Installation
 
@@ -79,10 +81,10 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 
 ```powershell
 # Safe test mode (leaves stock launcher untouched)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.0.0.apk -Mode TestOnly
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.0.apk -Mode TestOnly
 
 # Replace HOME permanently (DISABLES stock launcher safely — never deletes it!)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.0.0.apk -Mode FullReplace
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.0.apk -Mode FullReplace
 ```
 
 > The script automatically tries both port **`5555`** and **`3333`** (used by Wanbo T6 Max), saves your stock launcher package name(s) locally to `scripts/stock_launcher_backup.txt`, and supports one-command rollback.
@@ -90,7 +92,7 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 ### Option 3: macOS / Linux (Bash)
 ```bash
 chmod +x scripts/install_to_projector.sh
-./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.0.0.apk TestOnly
+./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.1.0.apk TestOnly
 ```
 
 ### Rollback Anytime
@@ -111,17 +113,11 @@ Flow TV Launcher does **not** bundle any third-party streaming APKs. If you want
 1. In Home Assistant, open **Profile → Security → Long-Lived Access Tokens → Create Token**.
 2. Open the **climate capsule** (top-left on Flow TV) or **Control Center → Home Assistant**.
 3. Enter your local server URL (e.g., `http://homeassistant.local:8123` or `http://192.168.x.x:8123`) and paste your token.
-4. Default entity IDs are:
-   - `sensor.temperature`
-   - `sensor.humidity`
-   - `sensor.illuminance`
-   - `sensor.pressure`
-
-*(Custom entity IDs can be supplied via a debug build drop-in `files/ha_config.json` or customized in `PrefsStore.kt` before building.)*
+4. Edit all 4 entity IDs directly inside the Climate dialog on the TV (defaults: `sensor.temperature`, `sensor.humidity`, `sensor.illuminance`, `sensor.pressure`).
 
 ## 🛠️ Building from Source
 
-Requirements: **JDK 17+**, **Android SDK 35** (minSdk 28), and **Gradle 8.10+**.
+Requirements: **JDK 17+**, **Android SDK 35** (minSdk 24), and **Gradle 8.10+**.
 
 ```bash
 git clone https://github.com/LipNip/flow-tv-launcher.git

@@ -44,6 +44,11 @@ class FlowBackdropController(
     private var activeChannelSlug: String = prefs.activeFlowSlug
     private var activeChannelName: String = repo.getCachedChannelName(activeChannelSlug)
     private var isResumed = false
+    private var onFirstFrame: (() -> Unit)? = null
+
+    fun onRenderedFirstFrameCallback(cb: () -> Unit) {
+        onFirstFrame = cb
+    }
 
     fun getActiveSlug(): String = activeChannelSlug
     fun getActiveName(): String = activeChannelName
@@ -217,6 +222,7 @@ class FlowBackdropController(
                     override fun onRenderedFirstFrame() {
                         consecutiveErrors = 0
                         revealVideo()
+                        onFirstFrame?.invoke()
                     }
 
                     override fun onVideoSizeChanged(videoSize: VideoSize) {

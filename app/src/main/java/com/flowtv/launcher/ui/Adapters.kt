@@ -269,7 +269,7 @@ class ChannelsAdapter(
 
         fun bind(ch: FlowChannel, isActive: Boolean) {
             name.text = ch.name
-            meta.text = if (isActive) "● Зараз грає" else ch.slug
+            meta.text = if (isActive) com.flowtv.launcher.data.Strings.playingNow else ch.slug
             meta.setTextColor(if (isActive) Color.parseColor("#FCD34D") else Color.parseColor("#9BA6BF"))
 
             thumb.applyRoundedClip(root.dp(13f))

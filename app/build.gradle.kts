@@ -31,10 +31,10 @@ android {
 
     defaultConfig {
         applicationId = "com.flowtv.launcher"
-        minSdk = 28
+        minSdk = 24
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.0"
+        versionCode = 5
+        versionName = "1.1.0"
 
         resourceConfigurations += listOf("uk", "en")
     }

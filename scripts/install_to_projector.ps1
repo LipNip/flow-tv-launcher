@@ -34,6 +34,7 @@ if (-not $apk) {
     $candidates = @(
         (Join-Path $PSScriptRoot "..\app\build\outputs\apk\release\app-release.apk"),
         (Join-Path $PSScriptRoot "..\app\build\outputs\apk\debug\app-debug.apk"),
+        (Join-Path $PSScriptRoot "FlowTvLauncher-v1.1.0.apk"),
         (Join-Path $PSScriptRoot "FlowTvLauncher-v1.0.0.apk")
     )
     $apk = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
