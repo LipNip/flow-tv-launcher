@@ -3,73 +3,59 @@ package com.flowtv.launcher.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
-import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import androidx.dynamicanimation.animation.DynamicAnimation
+import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
-import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * Real-time Liquid Glass container (FrameLayout) matching the liquid-glass-kit bar shader:
- *  - Continuous-curvature squircle clip
- *  - Live blurred + 1.5x vibrant Flow TV backdrop refraction
- *  - Dark translucent liquid tint (tintAlpha ~0.40) for razor-sharp text/icons
- *  - Optional sliding chromatic glass pill behind the active focused dock tile
- *    with exact damped spring physics + velocity squash-and-stretch!
+ * Lightweight, zero-blur crystal-clear glass dock container.
+ * Uses pure GPU roundRect gradients + a smooth damped-spring ambient glow pool
+ * behind the focused dock tile — silky 60 fps on 2 GB RAM devices.
  */
 class LiquidGlassDockLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : FrameLayout(context, attrs) {
 
-    var glassEngine: LiquidGlassEngine? = null
+    var clearGlassMode: Boolean = true
         set(value) {
-            field = value
-            value?.register(this)
-            invalidate()
+            if (field != value) {
+                field = value
+                cachedW = -1f
+                invalidate()
+            }
         }
 
-    var cornerRadiusPx: Float = 28f * resources.displayMetrics.density
-    var tintColor: Int = Color.argb(104, 16, 18, 26)
-    var chromaticEnabled: Boolean = true
+    var cornerRadiusPx: Float = 26f * resources.displayMetrics.density
 
     private val rect = RectF()
-    private val path = Path()
-    private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val locSelf = IntArray(2)
-    private val locRoot = IntArray(2)
-
-    // Sliding Liquid Glass active pill state (springs matching liquid-glass-kit defaults.js!)
-    private var pillCenterX: Float = 0f
-    private var pillWidth: Float = 0f
-    private var pillHeight: Float = 0f
-    private var pillColor: Int = Color.parseColor("#FF375F")
-    private var pillVisible: Boolean = false
-    private var pillScaleX: Float = 1f
-    private var pillScaleY: Float = 1f
-    private val pillRect = RectF()
-    private val pillPath = Path()
+    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val pillGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private var cachedW = -1f
+    private var cachedH = -1f
+
+    // Smooth sliding ambient glow behind the active dock tile
+    private var glowCenterX: Float = 0f
+    private var glowRadius: Float = 0f
+    private var glowColor: Int = Color.parseColor("#FF375F")
+    private var glowVisible: Boolean = false
     private var cachedGlowX = Float.NaN
     private var cachedGlowH = Float.NaN
     private var cachedGlowR = Float.NaN
     private var cachedGlowColor = 0
-
-    private var pillXSpring: SpringAnimation? = null
-    private var pillScaleXSpring: SpringAnimation? = null
-    private var pillScaleYSpring: SpringAnimation? = null
-
-    private var rootRef: View? = null
+    private var glowXSpring: SpringAnimation? = null
 
     init {
         setWillNotDraw(false)
@@ -77,212 +63,152 @@ class LiquidGlassDockLayout @JvmOverloads constructor(
         clipToPadding = false
     }
 
-    fun attachRoot(root: View) {
-        rootRef = root
-    }
+    fun moveActivePillTo(targetCenterX: Float, targetW: Float, @Suppress("UNUSED_PARAMETER") targetH: Float, auraColor: Int) {
+        val wasHidden = !glowVisible
+        glowVisible = true
+        glowColor = auraColor
+        glowRadius = targetW * 1.15f
 
-    fun moveActivePillTo(targetCenterX: Float, targetW: Float, targetH: Float, auraColor: Int) {
-        val wasHidden = !pillVisible
-        pillVisible = true
-        pillColor = auraColor
-        pillWidth = targetW
-        pillHeight = targetH
-
-        val distance = abs(targetCenterX - pillCenterX)
-        if (wasHidden || pillCenterX == 0f) {
-            pillCenterX = targetCenterX
+        if (wasHidden || glowCenterX == 0f) {
+            glowCenterX = targetCenterX
             invalidate()
             return
         }
 
-        // Squash-and-stretch impulse proportional to jump distance (inspired by defaults.js squash)
-        val stretch = (distance / (width.coerceAtLeast(1) * 0.45f)).coerceIn(0f, 0.22f)
-        pillScaleX = 1f + stretch
-        pillScaleY = 1f - stretch * 0.35f
-
-        pillXSpring?.cancel()
-        val prop = object : androidx.dynamicanimation.animation.FloatPropertyCompat<LiquidGlassDockLayout>("pillX") {
-            override fun getValue(v: LiquidGlassDockLayout): Float = v.pillCenterX
-            override fun setValue(v: LiquidGlassDockLayout, value: Float) {
-                v.pillCenterX = value
-                v.invalidate()
-            }
-        }
-        pillXSpring = SpringAnimation(this, prop, targetCenterX).apply {
-            spring = SpringForce(targetCenterX).setStiffness(640f).setDampingRatio(0.84f)
-            start()
-        }
-
-        pillScaleXSpring?.cancel()
-        pillScaleXSpring = SpringAnimation(
+        glowXSpring?.cancel()
+        glowXSpring = SpringAnimation(
             this,
-            object : androidx.dynamicanimation.animation.FloatPropertyCompat<LiquidGlassDockLayout>("pSX") {
-                override fun getValue(v: LiquidGlassDockLayout) = v.pillScaleX
-                override fun setValue(v: LiquidGlassDockLayout, value: Float) { v.pillScaleX = value; v.invalidate() }
+            object : FloatPropertyCompat<LiquidGlassDockLayout>("glowX") {
+                override fun getValue(v: LiquidGlassDockLayout): Float = v.glowCenterX
+                override fun setValue(v: LiquidGlassDockLayout, value: Float) {
+                    v.glowCenterX = value
+                    v.invalidate()
+                }
             },
-            1f
+            targetCenterX
         ).apply {
-            spring = SpringForce(1f).setStiffness(280f).setDampingRatio(0.62f)
+            spring = SpringForce(targetCenterX).setStiffness(520f).setDampingRatio(0.86f)
             start()
         }
+    }
 
-        pillScaleYSpring?.cancel()
-        pillScaleYSpring = SpringAnimation(
-            this,
-            object : androidx.dynamicanimation.animation.FloatPropertyCompat<LiquidGlassDockLayout>("pSY") {
-                override fun getValue(v: LiquidGlassDockLayout) = v.pillScaleY
-                override fun setValue(v: LiquidGlassDockLayout, value: Float) { v.pillScaleY = value; v.invalidate() }
-            },
-            1f
-        ).apply {
-            spring = SpringForce(1f).setStiffness(280f).setDampingRatio(0.70f)
-            start()
-        }
+    private fun updateShaders(w: Float, h: Float) {
+        rect.set(1f, 1f, w - 1f, h - 1f)
+        val topAlpha = if (clearGlassMode) 60 else 120
+        val botAlpha = if (clearGlassMode) 84 else 148
+        bodyPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.left, rect.bottom,
+            Color.argb(topAlpha, 22, 28, 44),
+            Color.argb(botAlpha, 10, 12, 22),
+            Shader.TileMode.CLAMP
+        )
+        sheenPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.right * 0.65f, rect.bottom * 0.72f,
+            intArrayOf(
+                Color.argb(if (clearGlassMode) 38 else 24, 255, 255, 255),
+                Color.argb(if (clearGlassMode) 8 else 6, 255, 255, 255),
+                Color.TRANSPARENT,
+                Color.argb(if (clearGlassMode) 14 else 8, 255, 255, 255)
+            ),
+            floatArrayOf(0f, 0.28f, 0.65f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        rimPaint.strokeWidth = if (clearGlassMode) 1.8f else 2.0f
+        rimPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.right, rect.bottom,
+            intArrayOf(
+                Color.argb(if (clearGlassMode) 118 else 86, 255, 255, 255),
+                Color.argb(if (clearGlassMode) 32 else 26, 255, 255, 255),
+                Color.argb(if (clearGlassMode) 74 else 52, 255, 255, 255)
+            ),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        cachedW = w
+        cachedH = h
     }
 
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        if (w != cachedW || h != cachedH) updateShaders(w, h)
 
-        rect.set(1f, 1f, w - 1f, h - 1f)
         val r = min(cornerRadiusPx, min(w, h) * 0.45f)
-        LiquidGlassMath.buildSquirclePath(path, rect, r)
 
-        // 1) Soft tinted ambient drop shadow beneath dock
-        shadowPaint.color = Color.argb(120, 0, 0, 0)
-        canvas.save()
-        canvas.translate(0f, 5f * resources.displayMetrics.density)
-        canvas.drawPath(path, shadowPaint)
-        canvas.restore()
+        // 1) Airy transparent glass shell
+        canvas.drawRoundRect(rect, r, r, bodyPaint)
 
-        // 2) Live refracted + 1.5x vibrancy blurred Flow TV backdrop clipped to squircle
-        val blurred = glassEngine?.getBlurredBackdrop()
-        val root = rootRef ?: (parent as? View)
-        canvas.save()
-        canvas.clipPath(path)
-
-        if (blurred != null && root != null && root.width > 0 && root.height > 0) {
-            getLocationInWindow(locSelf)
-            root.getLocationInWindow(locRoot)
-            val leftInRoot = (locSelf[0] - locRoot[0]).toFloat()
-            val topInRoot = (locSelf[1] - locRoot[1]).toFloat()
-
-            LiquidGlassMath.drawRefractedBackdrop(
-                canvas = canvas,
-                blurred = blurred,
-                vibrancyPaint = glassEngine!!.vibrancyPaint,
-                rootWidth = root.width.toFloat(),
-                rootHeight = root.height.toFloat(),
-                viewLeftInRoot = leftInRoot,
-                viewTopInRoot = topInRoot,
-                viewWidth = w,
-                viewHeight = h,
-                lensHeightPx = 22f * resources.displayMetrics.density,
-                lensAmountPx = 14f * resources.displayMetrics.density
-            )
-        }
-
-        // 3) Translucent Liquid Glass dark tint (frost = 1 -> tintAlpha ~0.40)
-        tintPaint.color = tintColor
-        canvas.drawPath(path, tintPaint)
-
-        // 4) Interactive chromatic radial glow pool behind active dock item
-        if (pillVisible && pillWidth > 0f) {
-            val glowR = pillWidth * 1.15f
-            if (cachedGlowX != pillCenterX || cachedGlowH != h || cachedGlowR != glowR || cachedGlowColor != pillColor) {
-                cachedGlowX = pillCenterX
+        // 2) Subtle colored ambient aura glow clipped smoothly inside dock bounds
+        if (glowVisible && glowRadius > 0f) {
+            if (cachedGlowX != glowCenterX || cachedGlowH != h || cachedGlowR != glowRadius || cachedGlowColor != glowColor) {
+                cachedGlowX = glowCenterX
                 cachedGlowH = h
-                cachedGlowR = glowR
-                cachedGlowColor = pillColor
+                cachedGlowR = glowRadius
+                cachedGlowColor = glowColor
+                val alphaCore = if (clearGlassMode) 108 else 82
+                val alphaMid = if (clearGlassMode) 28 else 22
                 pillGlowPaint.shader = RadialGradient(
-                    pillCenterX, h * 0.62f, glowR,
+                    glowCenterX, h * 0.65f, glowRadius,
                     intArrayOf(
-                        Color.argb(148, Color.red(pillColor), Color.green(pillColor), Color.blue(pillColor)),
-                        Color.argb(46, Color.red(pillColor), Color.green(pillColor), Color.blue(pillColor)),
+                        Color.argb(alphaCore, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
+                        Color.argb(alphaMid, Color.red(glowColor), Color.green(glowColor), Color.blue(glowColor)),
                         Color.TRANSPARENT
                     ),
                     floatArrayOf(0f, 0.45f, 1f),
                     Shader.TileMode.CLAMP
                 )
             }
-            canvas.drawCircle(pillCenterX, h * 0.62f, glowR, pillGlowPaint)
-
-            // Sliding frosted lens highlight capsule inside dock
-            val pw = pillWidth * pillScaleX
-            val ph = pillHeight * pillScaleY
-            pillRect.set(
-                pillCenterX - pw * 0.5f,
-                h * 0.5f - ph * 0.5f,
-                pillCenterX + pw * 0.5f,
-                h * 0.5f + ph * 0.5f
-            )
-            val pillRadius = min(pw, ph) * 0.24f
-            LiquidGlassMath.buildSquirclePath(pillPath, pillRect, pillRadius)
-            tintPaint.color = Color.argb(26, 255, 255, 255)
-            canvas.drawPath(pillPath, tintPaint)
-            if (chromaticEnabled) {
-                LiquidGlassMath.drawDualSpecularRim(
-                    canvas, pillPath, pillRect, 2.2f,
-                    alphaBoost = 0.72f,
-                    chromaticEdge = true,
-                    cornerRadiusPx = pillRadius
-                )
-            }
+            canvas.save()
+            canvas.clipRect(rect.left, rect.top, rect.right, rect.bottom)
+            canvas.drawRoundRect(rect, r, r, pillGlowPaint)
+            canvas.restore()
         }
 
-        // 5) Specular glass dome sheen
-        LiquidGlassMath.drawGlassDomeHighlight(canvas, path, rect, intensity = 0.75f)
-        canvas.restore()
-
-        // 6) Dual-sided 45° Fresnel specular rim light around dock perimeter
-        LiquidGlassMath.drawDualSpecularRim(
-            canvas, path, rect,
-            strokeWidthPx = 2.4f,
-            alphaBoost = 0.92f,
-            chromaticEdge = chromaticEnabled,
-            cornerRadiusPx = r
-        )
+        // 3) Whisper-light diagonal reflection + crisp thin specular rim
+        canvas.drawRoundRect(rect, r, r, sheenPaint)
+        canvas.drawRoundRect(rect, r, r, rimPaint)
 
         super.onDraw(canvas)
     }
 }
 
 /**
- * Reusable Liquid Glass capsule/pill bar (for Home Assistant telemetry capsule & Flow TV mini-bar).
- * Refracks the live Flow TV video behind it with crisp 45° dual-sided specular rims!
+ * Lightweight, crystal-clear glass capsule bar for the Home Assistant telemetry pill
+ * and Flow TV mini-bar. Zero bitmap capture, zero blur, crisp luminous rim.
  */
 class LiquidGlassPillLayout @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : LinearLayout(context, attrs) {
 
-    var glassEngine: LiquidGlassEngine? = null
+    var clearGlassMode: Boolean = true
         set(value) {
-            field = value
-            value?.register(this)
-            invalidate()
+            if (field != value) {
+                field = value
+                cachedW = -1f
+                invalidate()
+            }
         }
 
-    var rootRef: View? = null
     var isGlassFocused: Boolean = false
         set(value) {
             if (field != value) {
                 field = value
+                cachedW = -1f
                 invalidate()
             }
         }
 
     var cornerRadiusPx: Float = 999f
-    var baseTintColor: Int = Color.argb(102, 16, 18, 28)
-    var focusedTintColor: Int = Color.argb(165, 34, 42, 64)
-    var chromaticEnabled: Boolean = true
 
     private val rect = RectF()
-    private val path = Path()
-    private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val locSelf = IntArray(2)
-    private val locRoot = IntArray(2)
+    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+
+    private var cachedW = -1f
+    private var cachedH = -1f
 
     init {
         setWillNotDraw(false)
@@ -290,51 +216,62 @@ class LiquidGlassPillLayout @JvmOverloads constructor(
         clipToPadding = false
     }
 
+    private fun updateShaders(w: Float, h: Float) {
+        rect.set(1f, 1f, w - 1f, h - 1f)
+        val topAlpha = when {
+            isGlassFocused -> 136
+            clearGlassMode -> 52
+            else -> 104
+        }
+        val botAlpha = when {
+            isGlassFocused -> 158
+            clearGlassMode -> 72
+            else -> 124
+        }
+        val rC = if (isGlassFocused) 34 else 14
+        val gC = if (isGlassFocused) 42 else 18
+        val bC = if (isGlassFocused) 66 else 30
+
+        bodyPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.left, rect.bottom,
+            Color.argb(topAlpha, rC, gC, bC),
+            Color.argb(botAlpha, rC, gC, bC),
+            Shader.TileMode.CLAMP
+        )
+        sheenPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.left + rect.width() * 0.25f, rect.top + rect.height() * 0.65f,
+            intArrayOf(
+                Color.argb(if (isGlassFocused) 58 else if (clearGlassMode) 36 else 22, 255, 255, 255),
+                Color.TRANSPARENT
+            ),
+            floatArrayOf(0f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        rimPaint.strokeWidth = if (isGlassFocused) 3.0f else 1.6f
+        rimPaint.shader = LinearGradient(
+            rect.left, rect.top, rect.right, rect.bottom,
+            intArrayOf(
+                Color.argb(if (isGlassFocused) 252 else if (clearGlassMode) 114 else 82, 255, 255, 255),
+                Color.argb(if (isGlassFocused) 186 else if (clearGlassMode) 42 else 34, 255, 255, 255),
+                Color.argb(if (isGlassFocused) 232 else if (clearGlassMode) 82 else 58, 255, 255, 255)
+            ),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        cachedW = w
+        cachedH = h
+    }
+
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        if (w != cachedW || h != cachedH) updateShaders(w, h)
 
-        rect.set(1.2f, 1.2f, w - 1.2f, h - 1.2f)
         val r = min(cornerRadiusPx, h * 0.5f)
-        LiquidGlassMath.buildSquirclePath(path, rect, r)
-
-        val blurred = glassEngine?.getBlurredBackdrop()
-        val root = rootRef ?: (parent?.parent as? View)
-
-        canvas.save()
-        canvas.clipPath(path)
-
-        if (blurred != null && root != null && root.width > 0 && root.height > 0) {
-            getLocationInWindow(locSelf)
-            root.getLocationInWindow(locRoot)
-            LiquidGlassMath.drawRefractedBackdrop(
-                canvas = canvas,
-                blurred = blurred,
-                vibrancyPaint = glassEngine!!.vibrancyPaint,
-                rootWidth = root.width.toFloat(),
-                rootHeight = root.height.toFloat(),
-                viewLeftInRoot = (locSelf[0] - locRoot[0]).toFloat(),
-                viewTopInRoot = (locSelf[1] - locRoot[1]).toFloat(),
-                viewWidth = w,
-                viewHeight = h,
-                lensHeightPx = 12f * resources.displayMetrics.density,
-                lensAmountPx = 8f * resources.displayMetrics.density
-            )
-        }
-
-        tintPaint.color = if (isGlassFocused) focusedTintColor else baseTintColor
-        canvas.drawPath(path, tintPaint)
-        LiquidGlassMath.drawGlassDomeHighlight(canvas, path, rect, intensity = if (isGlassFocused) 1.0f else 0.72f)
-        canvas.restore()
-
-        LiquidGlassMath.drawDualSpecularRim(
-            canvas, path, rect,
-            strokeWidthPx = if (isGlassFocused) 3.4f else 2.1f,
-            alphaBoost = if (isGlassFocused) 1.38f else 0.88f,
-            chromaticEdge = isGlassFocused && chromaticEnabled,
-            cornerRadiusPx = r
-        )
+        canvas.drawRoundRect(rect, r, r, bodyPaint)
+        canvas.drawRoundRect(rect, r, r, sheenPaint)
+        canvas.drawRoundRect(rect, r, r, rimPaint)
 
         super.onDraw(canvas)
     }

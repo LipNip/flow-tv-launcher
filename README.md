@@ -21,8 +21,8 @@
 
 - **Live Google Flow TV Backgrounds (Zero Bundled Videos)**
   Streams original H.264 MP4 clips directly over HTTPS from `labs.google/flow/tv/channels` (**48 channels**, ~20+ clips per channel) using a **single Media3 ExoPlayer instance** with snapshot crossfades — engineered to stay buttery smooth on 2 GB RAM devices without black flashes. Supports **channel picker**, **Shuffle All**, **pause/next**, and **pure ambient mode**.
-- **Liquid Glass Engine (Android 7.0+ Ready)**
-  Adapted from `Kyant0/AndroidLiquidGlass` math: samples the live Flow TV video into a tiny `160×90` reusable buffer at ~9 fps with zero allocations, applies a fast separable frost blur + `1.5×` vibrancy boost, bends pixels through a GPU-accelerated `circleMap` vertex refraction mesh inside continuous-curvature squircles, adds dual-sided 45° Fresnel specular rims + subtle chromatic dispersion, and slides a damped spring capsule behind the active dock app. Toggle **Liquid / Lite** anytime in Control Center.
+- **Crystal-Clear Glass UI (60 fps, Zero Blur Lag)**
+  Layered translucent Apple TV-style glass surfaces with crisp diagonal specular reflections, thin luminous rims, glossy icon tiles, and a damped-spring sliding ambient glow inside the dock — zero heavy blur sampling so it runs silky smooth even on 2 GB RAM devices. Toggle **Clear / Classic** glass anytime in Control Center.
 - **Automatic Brand-Color Tiles**
   Curated gradients for popular TV apps plus an on-device dominant-color extractor (`AppColorExtractor`) that samples each installed APK's real icon so every tile and dock glow harmonizes with its logo.
 - **Smart Pulse Shelf (100% On-Device)**
@@ -81,10 +81,10 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 
 ```powershell
 # Safe test mode (leaves stock launcher untouched)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.0.apk -Mode TestOnly
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.2.apk -Mode TestOnly
 
 # Replace HOME permanently (DISABLES stock launcher safely — never deletes it!)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.0.apk -Mode FullReplace
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.2.apk -Mode FullReplace
 ```
 
 > The script automatically tries both port **`5555`** and **`3333`** (used by Wanbo T6 Max), saves your stock launcher package name(s) locally to `scripts/stock_launcher_backup.txt`, and supports one-command rollback.
@@ -92,7 +92,7 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 ### Option 3: macOS / Linux (Bash)
 ```bash
 chmod +x scripts/install_to_projector.sh
-./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.1.0.apk TestOnly
+./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.1.2.apk TestOnly
 ```
 
 ### Rollback Anytime

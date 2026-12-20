@@ -144,8 +144,8 @@ class ShelfAdapter(
             val rad = root.dp(16f)
             fun applyBg(focused: Boolean) {
                 root.background = GlassDrawable.pill(
-                    bgColor = if (focused) Color.argb(158, 28, 34, 52) else Color.argb(96, 14, 18, 30),
-                    borderColor = if (focused) Color.argb(248, 255, 255, 255) else Color.argb(58, 255, 255, 255),
+                    bgColor = if (focused) Color.argb(132, 28, 34, 52) else Color.argb(62, 12, 16, 28),
+                    borderColor = if (focused) Color.argb(248, 255, 255, 255) else Color.argb(72, 255, 255, 255),
                     radiusDp = rad,
                     strokePx = if (focused) 3 else 2
                 )

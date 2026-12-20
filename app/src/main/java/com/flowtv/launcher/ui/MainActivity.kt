@@ -57,7 +57,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var smartShelf: SmartShelfEngine
     private lateinit var imageLoader: ImageLoader
     private lateinit var flowController: FlowBackdropController
-    private lateinit var glassEngine: LiquidGlassEngine
 
     private var isProjectorDevice = true
     private var hasHdmiDevice = true
@@ -199,13 +198,9 @@ class MainActivity : AppCompatActivity() {
                 ctrlPauseBtn.text = if (paused) Strings.play else Strings.pause
                 updateAmbientPillText()
                 if (!status.isNullOrBlank()) showToast(status)
-                glassEngine.refreshSoon(260L)
                 refreshSmartShelf()
             }
         )
-        flowController.onRenderedFirstFrameCallback {
-            glassEngine.refreshSoon(90L)
-        }
 
         applyLanguageStrings()
         reloadAppsAndDock(force = true)
@@ -227,14 +222,12 @@ class MainActivity : AppCompatActivity() {
         hideSystemBars()
         reloadAppsAndDock(force = false)
         flowController.start()
-        glassEngine.start()
         startHaRealtime()
         refreshSmartShelf()
         if (noOverlayOpen()) {
             if (!isAmbientMode) {
                 uiChrome.visibility = View.VISIBLE
                 uiChrome.alpha = 1f
-                glassEngine.setOverlayPaused(false)
             }
             focusDockSlot(lastFocusedDockPos)
         }
@@ -242,7 +235,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        glassEngine.stop()
         flowController.pause()
         haPollJob?.cancel()
         haClient.stopLiveStream()
@@ -251,7 +243,6 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         haPollJob?.cancel()
         haClient.stopLiveStream()
-        glassEngine.stop()
         flowController.release()
         uiScope.cancel()
         super.onDestroy()
@@ -400,29 +391,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupLiquidGlass() {
-        glassEngine = LiquidGlassEngine(
-            playerView = findViewById(R.id.flowPlayerView),
-            snapshotFallback = findViewById(R.id.flowSnapshotView)
-        )
-        glassEngine.enabled = prefs.liquidGlassEnabled
-
-        dockContainer.attachRoot(rootContainer)
-        dockContainer.glassEngine = glassEngine
-        dockContainer.chromaticEnabled = prefs.liquidGlassEnabled
-
-        haPill.rootRef = rootContainer
-        haPill.glassEngine = glassEngine
-        haPill.chromaticEnabled = prefs.liquidGlassEnabled
-
-        flowMiniBar.rootRef = rootContainer
-        flowMiniBar.glassEngine = glassEngine
-        flowMiniBar.chromaticEnabled = prefs.liquidGlassEnabled
+        val clear = prefs.liquidGlassEnabled
+        dockContainer.clearGlassMode = clear
+        haPill.clearGlassMode = clear
+        flowMiniBar.clearGlassMode = clear
     }
 
     private fun applyLiquidGlassSurfaces() {
-        ambientExitPill.background = GlassDrawable.pill(Color.argb(128, 12, 16, 26), Color.argb(80, 255, 255, 255), dp(99f), 2)
-        toastPill.background = GlassDrawable.pill(Color.argb(210, 14, 18, 30), Color.argb(105, 255, 255, 255), dp(99f), 2)
-        heroBadge.background = GlassDrawable.pill(Color.argb(145, 8, 10, 18), Color.argb(88, 255, 255, 255), dp(99f), 1)
+        ambientExitPill.background = GlassDrawable.pill(Color.argb(92, 12, 16, 26), Color.argb(76, 255, 255, 255), dp(99f), 2)
+        toastPill.background = GlassDrawable.pill(Color.argb(196, 14, 18, 30), Color.argb(96, 255, 255, 255), dp(99f), 2)
+        heroBadge.background = GlassDrawable.pill(Color.argb(92, 8, 10, 18), Color.argb(78, 255, 255, 255), dp(99f), 1)
         heroPrimaryBtn.setTextColor(Color.WHITE)
         heroSecondaryBtn.setTextColor(Color.WHITE)
         heroTitle.setTextColor(Color.WHITE)
@@ -525,11 +503,11 @@ class MainActivity : AppCompatActivity() {
                 return
             }
             val bg = when {
-                focused && !keepDarkBody -> Color.argb(244, 248, 250, 252)
-                focused && keepDarkBody -> Color.argb(156, 38, 46, 68)
-                else -> Color.argb(104, 14, 18, 30)
+                focused && !keepDarkBody -> Color.argb(242, 248, 250, 252)
+                focused && keepDarkBody -> Color.argb(142, 38, 46, 68)
+                else -> Color.argb(if (prefs.liquidGlassEnabled) 64 else 104, 14, 18, 30)
             }
-            val border = if (focused) Color.argb(255, 255, 255, 255) else Color.argb(68, 255, 255, 255)
+            val border = if (focused) Color.argb(255, 255, 255, 255) else Color.argb(if (prefs.liquidGlassEnabled) 76 else 64, 255, 255, 255)
             view.background = GlassDrawable.pill(bg, border, radius, if (focused) 3 else 2)
             if (view is TextView && !keepDarkBody) {
                 view.setTextColor(if (focused) Color.parseColor("#090B12") else Color.WHITE)
@@ -655,13 +633,10 @@ class MainActivity : AppCompatActivity() {
         ctrlGlassBtn.setOnClickListener {
             val next = !prefs.liquidGlassEnabled
             prefs.liquidGlassEnabled = next
-            glassEngine.enabled = next
-            dockContainer.chromaticEnabled = next
-            haPill.chromaticEnabled = next
-            flowMiniBar.chromaticEnabled = next
-            dockContainer.invalidate()
-            haPill.invalidate()
-            flowMiniBar.invalidate()
+            dockContainer.clearGlassMode = next
+            haPill.clearGlassMode = next
+            flowMiniBar.clearGlassMode = next
+            applyLiquidGlassSurfaces()
             ctrlGlassBtn.text = Strings.glassMode + if (next) Strings.glassLiquid else Strings.glassLite
         }
         ctrlLangBtn.setOnClickListener {
@@ -921,7 +896,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun setAmbientMode(enabled: Boolean) {
         isAmbientMode = enabled
-        glassEngine.setOverlayPaused(enabled)
         if (enabled) {
             closeTopOverlay()
             uiChrome.animate().alpha(0f).setDuration(320L).withEndAction {
@@ -942,7 +916,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openAllAppsModal() {
-        glassEngine.setOverlayPaused(true)
         allAppsAdapter.submit(installedApps, prefs.getPinnedDockIds().toSet())
         uiChrome.animate().alpha(0f).setDuration(180L).start()
         Motion.fadeInScale(appsOverlay)
@@ -950,7 +923,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openChannelsModal() {
-        glassEngine.setOverlayPaused(true)
         val existing = flowController.getChannels()
         channelsHeaderTitle.text = "${Strings.flowChannelsTitle} (${existing.size.takeIf { it > 0 } ?: 48})"
         channelsAdapter.submit(existing, flowController.getActiveSlug())
@@ -967,7 +939,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openHaModal() {
-        glassEngine.setOverlayPaused(true)
         val cfg = prefs.getHaConfig()
         inputHaUrl.setText(cfg.baseUrl)
         inputHaToken.setText(cfg.token)
@@ -982,14 +953,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openControlCenter() {
-        glassEngine.setOverlayPaused(true)
         uiChrome.animate().alpha(0.28f).setDuration(180L).start()
         Motion.fadeInScale(controlOverlay)
         ctrlPauseBtn.requestFocus()
     }
 
     private fun openSearchModal() {
-        glassEngine.setOverlayPaused(true)
         inputSearch.setText("")
         filterSearch("")
         uiChrome.animate().alpha(0.18f).setDuration(180L).start()
@@ -1021,7 +990,6 @@ class MainActivity : AppCompatActivity() {
                 if (!isAmbientMode) {
                     uiChrome.visibility = View.VISIBLE
                     uiChrome.animate().alpha(1f).setDuration(200L).start()
-                    glassEngine.setOverlayPaused(false)
                 }
                 focusDockSlot(lastFocusedDockPos)
             }
