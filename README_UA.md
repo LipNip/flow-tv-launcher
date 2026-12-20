@@ -12,6 +12,20 @@
 
 > **Важливо:** це **не прошивка ОС**, а **оболонка (лаунчер, APK)** поверх рідного Android TV 9+. Усі драйвери проєктора (автофокус, трапеція, HDMI, Wi-Fi, Bluetooth) залишаються рідними, а старе меню завжди можна повернути за кілька секунд.
 
+## Скріншоти (Wanbo T6 Max · 1920×1080)
+
+| Головний екран (Flow TV + Smart Pulse) | Чистий Ambient-режим Flow TV |
+| :---: | :---: |
+| ![Головний екран](docs/screenshots/home.png) | ![Ambient режим](docs/screenshots/ambient.png) |
+
+| 48 каналів Flow TV | Усі програми (автоколір під бренд) |
+| :---: | :---: |
+| ![Канали Flow TV](docs/screenshots/channels.png) | ![Усі програми](docs/screenshots/apps.png) |
+
+| Центр керування | Home Assistant Live (2 знаки після коми) |
+| :---: | :---: |
+| ![Центр керування](docs/screenshots/control-center.png) | ![Клімат Home Assistant](docs/screenshots/climate.png) |
+
 ## Можливості
 - **Реальний стрім Google Flow TV (нуль вшитих відео):** підтягує всі **48 каналів** напряму по HTTPS із `labs.google/flow/tv/channels` через один екземпляр Media3 ExoPlayer із плавним crossfade-переходом (оптимізовано під 2 ГБ ОЗП).
 - **Apple Liquid Glass дизайн під Android 9:** плавні spring-анімації (`DynamicAnimation`), вигнуті скляні бліки, рухоме кольорове світіння під доком і жодного обрізання збільшених карток.

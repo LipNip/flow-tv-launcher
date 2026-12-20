@@ -48,9 +48,13 @@
 
 Captured directly from a **Wanbo T6 Max** (`1920×1080`, Android 9, 2 GB RAM):
 
-| Home Screen (Live Flow TV + Smart Pulse) | All Apps (Auto Brand Colors) |
+| Home Screen (Live Flow TV + Smart Pulse) | Ambient Mode (Pure Flow TV) |
 | :---: | :---: |
-| ![Home Screen](docs/screenshots/home.png) | ![All Apps](docs/screenshots/apps.png) |
+| ![Home Screen](docs/screenshots/home.png) | ![Ambient Mode](docs/screenshots/ambient.png) |
+
+| Flow TV Channels (48 Live Channels) | All Apps (Auto Brand Colors) |
+| :---: | :---: |
+| ![Flow TV Channels](docs/screenshots/channels.png) | ![All Apps](docs/screenshots/apps.png) |
 
 | Control Center | Home Assistant Live Climate |
 | :---: | :---: |
