@@ -184,7 +184,6 @@ class MainActivity : AppCompatActivity() {
         applyLiquidGlassSurfaces()
         setupAdaptersAndLists()
         setupActions()
-        applyLanguageStrings()
 
         flowController = FlowBackdropController(
             context = this,
@@ -208,6 +207,7 @@ class MainActivity : AppCompatActivity() {
             glassEngine.refreshSoon(90L)
         }
 
+        applyLanguageStrings()
         reloadAppsAndDock(force = true)
         prefs.loadCachedTelemetry()?.let {
             latestTelemetry = it
@@ -901,8 +901,12 @@ class MainActivity : AppCompatActivity() {
         latestTelemetry.humidityPct?.let { parts += String.format(Locale.US, "%.2f%%", it) }
         latestTelemetry.illuminanceLx?.let { parts += String.format(Locale.US, "%.2f lx", it) }
         latestTelemetry.pressureMmHg?.let { parts += String.format(Locale.US, "%.2f %s", it, mm) }
-        val ch = flowController.getActiveName()
-        ambientHaText.text = if (parts.isNotEmpty()) "${parts.joinToString(" · ")}   |   $ch" else ch
+        val ch = if (::flowController.isInitialized) flowController.getActiveName() else ""
+        ambientHaText.text = when {
+            parts.isNotEmpty() && ch.isNotEmpty() -> "${parts.joinToString(" · ")}   |   $ch"
+            parts.isNotEmpty() -> parts.joinToString(" · ")
+            else -> ch
+        }
     }
 
     private fun applyScrimAndBrightness() {
