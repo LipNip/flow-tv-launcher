@@ -34,6 +34,7 @@ if (-not $apk) {
     $candidates = @(
         (Join-Path $PSScriptRoot "..\app\build\outputs\apk\release\app-release.apk"),
         (Join-Path $PSScriptRoot "..\app\build\outputs\apk\debug\app-debug.apk"),
+        (Join-Path $PSScriptRoot "FlowTvLauncher-v1.1.3.apk"),
         (Join-Path $PSScriptRoot "FlowTvLauncher-v1.1.2.apk"),
         (Join-Path $PSScriptRoot "FlowTvLauncher-v1.1.1.apk"),
         (Join-Path $PSScriptRoot "FlowTvLauncher-v1.1.0.apk"),

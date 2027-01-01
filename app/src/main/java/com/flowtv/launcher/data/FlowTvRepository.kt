@@ -92,8 +92,16 @@ class FlowTvRepository(
     }
 
     fun getCachedChannelName(slug: String): String {
-        return cachedChannels.firstOrNull { it.slug == slug }?.name
-            ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
+        val inMem = cachedChannels.firstOrNull { it.slug == slug }?.name
+        if (inMem != null) return inMem
+        val fromMeta = loadChannelsMeta().firstOrNull { it.slug == slug }?.name
+        return fromMeta ?: slug.replace('-', ' ').replaceFirstChar { it.uppercase() }
+    }
+
+    fun getCachedChannelThumb(slug: String): String? {
+        val inMem = cachedChannels.firstOrNull { it.slug == slug }?.thumbnailUrl
+        if (inMem != null) return inMem
+        return loadChannelsMeta().firstOrNull { it.slug == slug }?.thumbnailUrl
     }
 
     fun pickMoodChannel(darkRoom: Boolean, seen: Set<String>): FlowChannel? {

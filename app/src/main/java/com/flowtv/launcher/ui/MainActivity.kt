@@ -201,6 +201,9 @@ class MainActivity : AppCompatActivity() {
                 refreshSmartShelf()
             }
         )
+        flowController.onNetworkRestoredCallback {
+            startHaRealtime()
+        }
 
         applyLanguageStrings()
         reloadAppsAndDock(force = true)

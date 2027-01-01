@@ -33,8 +33,8 @@ android {
         applicationId = "com.flowtv.launcher"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.1.2"
+        versionCode = 8
+        versionName = "1.1.3"
 
         resourceConfigurations += listOf("uk", "en")
     }

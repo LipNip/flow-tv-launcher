@@ -81,10 +81,10 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 
 ```powershell
 # Safe test mode (leaves stock launcher untouched)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.2.apk -Mode TestOnly
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.3.apk -Mode TestOnly
 
 # Replace HOME permanently (DISABLES stock launcher safely — never deletes it!)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.2.apk -Mode FullReplace
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.3.apk -Mode FullReplace
 ```
 
 > The script automatically tries both port **`5555`** and **`3333`** (used by Wanbo T6 Max), saves your stock launcher package name(s) locally to `scripts/stock_launcher_backup.txt`, and supports one-command rollback.
@@ -92,7 +92,7 @@ Enable **Developer Options → Network / ADB Debugging** on your TV/projector an
 ### Option 3: macOS / Linux (Bash)
 ```bash
 chmod +x scripts/install_to_projector.sh
-./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.1.2.apk TestOnly
+./scripts/install_to_projector.sh 192.168.1.50 ./FlowTvLauncher-v1.1.3.apk TestOnly
 ```
 
 ### Rollback Anytime
