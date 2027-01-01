@@ -47,10 +47,10 @@
 3. Запусти:
 ```powershell
 # Безпечний тест (старе меню не чіпаємо)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.3.apk -Mode TestOnly
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.4.apk -Mode TestOnly
 
 # Повна заміна HOME (вимикає, НЕ видаляє старий лаунчер + вмикає перехоплення кнопки Home)
-.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.3.apk -Mode FullReplace
+.\scripts\install_to_projector.ps1 -ProjectorIp 192.168.1.50 -ApkPath .\FlowTvLauncher-v1.1.4.apk -Mode FullReplace
 ```
 *(Скрипт сам пробує порти `5555` і `3333`, як на Wanbo T6 Max.)*
 

@@ -887,32 +887,52 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyScrimAndBrightness() {
-        cinemaScrim.alpha = (prefs.scrimPercent / 100f).coerceIn(0.25f, 1.0f)
+    private fun computeDimVeilAlpha(): Float {
         val manualDim = ((100 - prefs.brightnessPercent) / 100f) * 0.65f
         val autoLuxDim = if (prefs.autoDimByLux) {
             val lux = latestTelemetry.illuminanceLx
             if (lux != null && lux < 15.0) (((15.0 - lux) / 15.0) * 0.14).toFloat() else 0f
         } else 0f
-        adaptiveDimVeil.alpha = (manualDim + autoLuxDim).coerceIn(0f, 0.72f)
+        return (manualDim + autoLuxDim).coerceIn(0f, 0.72f)
+    }
+
+    private fun applyScrimAndBrightness() {
+        // Keep pure fullscreen / Ambient mode completely bright — never let HA ticks re-darken it!
+        if (isAmbientMode) {
+            cinemaScrim.animate().cancel()
+            cinemaScrim.alpha = 0f
+            adaptiveDimVeil.animate().cancel()
+            adaptiveDimVeil.alpha = 0f
+            return
+        }
+        cinemaScrim.animate().cancel()
+        cinemaScrim.alpha = (prefs.scrimPercent / 100f).coerceIn(0.25f, 1.0f)
+        adaptiveDimVeil.animate().cancel()
+        adaptiveDimVeil.alpha = computeDimVeilAlpha()
     }
 
     private fun setAmbientMode(enabled: Boolean) {
         isAmbientMode = enabled
+        uiChrome.animate().cancel()
+        cinemaScrim.animate().cancel()
+        adaptiveDimVeil.animate().cancel()
+        ambientExitPill.animate().cancel()
         if (enabled) {
             closeTopOverlay()
-            uiChrome.animate().alpha(0f).setDuration(320L).withEndAction {
-                uiChrome.visibility = View.INVISIBLE
+            uiChrome.animate().alpha(0f).setDuration(300L).withEndAction {
+                if (isAmbientMode) uiChrome.visibility = View.INVISIBLE
             }.start()
-            cinemaScrim.animate().alpha(0.10f).setDuration(420L).start()
+            cinemaScrim.animate().alpha(0f).setDuration(380L).start()
+            adaptiveDimVeil.animate().alpha(0f).setDuration(380L).start()
             ambientExitPill.visibility = View.VISIBLE
             ambientExitPill.alpha = 0f
-            ambientExitPill.animate().alpha(1f).setDuration(300L).start()
+            ambientExitPill.animate().alpha(1f).setDuration(280L).start()
             ambientExitPill.requestFocus()
         } else {
             uiChrome.visibility = View.VISIBLE
-            uiChrome.animate().alpha(1f).setDuration(280L).start()
-            cinemaScrim.animate().alpha((prefs.scrimPercent / 100f).coerceIn(0.25f, 1.0f)).setDuration(320L).start()
+            uiChrome.animate().alpha(1f).setDuration(260L).start()
+            cinemaScrim.animate().alpha((prefs.scrimPercent / 100f).coerceIn(0.25f, 1.0f)).setDuration(300L).start()
+            adaptiveDimVeil.animate().alpha(computeDimVeilAlpha()).setDuration(300L).start()
             ambientExitPill.visibility = View.GONE
             focusDockSlot(lastFocusedDockPos)
         }
